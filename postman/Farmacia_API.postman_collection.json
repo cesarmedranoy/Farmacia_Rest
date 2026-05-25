@@ -1,0 +1,339 @@
+{
+  "info": {
+    "name": "Farmacia API - Evaluacion 02",
+    "description": "Coleccion de pruebas para la API segura de farmacia (Node.js, Express, Sequelize, MySQL, JWT). Casos: autenticacion, autorizacion por roles, CRUD medicamentos, compras (stock +) y ventas (stock -).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "tokenAdmin", "value": "" },
+    { "key": "tokenVendedor", "value": "" },
+    { "key": "tokenAlmacen", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticacion",
+      "item": [
+        {
+          "name": "Registrar ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"email\": \"admin@farmacia.com\",\n  \"password\": \"admin123\",\n  \"roles\": [\"admin\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Registrar VENDEDOR",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"vendedor1\",\n  \"email\": \"vendedor@farmacia.com\",\n  \"password\": \"vend123\",\n  \"roles\": [\"vendedor\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Registrar ALMACEN",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"almacen1\",\n  \"email\": \"almacen@farmacia.com\",\n  \"password\": \"alma123\",\n  \"roles\": [\"almacen\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Registrar usuario duplicado (debe fallar 400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"email\": \"admin@farmacia.com\",\n  \"password\": \"admin123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login ADMIN (guarda token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.accessToken) {",
+                  "  pm.collectionVariables.set('tokenAdmin', json.data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/signin",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@farmacia.com\",\n  \"password\": \"admin123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login VENDEDOR (guarda token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.accessToken) {",
+                  "  pm.collectionVariables.set('tokenVendedor', json.data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/signin",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"vendedor@farmacia.com\",\n  \"password\": \"vend123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login ALMACEN (guarda token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.accessToken) {",
+                  "  pm.collectionVariables.set('tokenAlmacen', json.data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/signin",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"almacen@farmacia.com\",\n  \"password\": \"alma123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Acceso sin token (debe fallar 403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/medicamentos"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Medicamentos",
+      "item": [
+        {
+          "name": "Crear medicamento (ALMACEN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenAlmacen}}" }
+            ],
+            "url": "{{baseUrl}}/api/medicamentos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Paracetamol 500mg\",\n  \"descripcion\": \"Analgesico\",\n  \"precio\": 2.5,\n  \"stock\": 0,\n  \"fecha_vencimiento\": \"2027-12-31\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar medicamentos (autenticado)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenVendedor}}" }],
+            "url": "{{baseUrl}}/api/medicamentos"
+          }
+        },
+        {
+          "name": "Actualizar medicamento (ALMACEN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenAlmacen}}" }
+            ],
+            "url": "{{baseUrl}}/api/medicamentos/1",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"precio\": 3.0\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar medicamento como VENDEDOR (debe fallar 403)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenVendedor}}" }],
+            "url": "{{baseUrl}}/api/medicamentos/1"
+          }
+        },
+        {
+          "name": "Eliminar medicamento como ADMIN (OK)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }],
+            "url": "{{baseUrl}}/api/medicamentos/2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Laboratorios",
+      "item": [
+        {
+          "name": "Crear laboratorio (ALMACEN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenAlmacen}}" }
+            ],
+            "url": "{{baseUrl}}/api/laboratorios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Laboratorio Genfar\",\n  \"ruc\": \"20123456789\",\n  \"telefono\": \"999888777\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar laboratorios",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenAlmacen}}" }],
+            "url": "{{baseUrl}}/api/laboratorios"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Compras (stock aumenta)",
+      "item": [
+        {
+          "name": "Registrar compra (ALMACEN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenAlmacen}}" }
+            ],
+            "url": "{{baseUrl}}/api/compras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": 1,\n  \"detalles\": [\n    { \"medicamentoId\": 1, \"cantidad\": 50, \"precio_unitario\": 2.0 }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Verificar stock aumentado (ver medicamento)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenAlmacen}}" }],
+            "url": "{{baseUrl}}/api/medicamentos/1"
+          }
+        },
+        {
+          "name": "Compra como VENDEDOR (debe fallar 403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenVendedor}}" }
+            ],
+            "url": "{{baseUrl}}/api/compras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": 1,\n  \"detalles\": [{ \"medicamentoId\": 1, \"cantidad\": 10, \"precio_unitario\": 2.0 }]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Ventas (stock disminuye)",
+      "item": [
+        {
+          "name": "Venta con stock suficiente (VENDEDOR, OK)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenVendedor}}" }
+            ],
+            "url": "{{baseUrl}}/api/ventas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente\": \"Juan Perez\",\n  \"detalles\": [\n    { \"medicamentoId\": 1, \"cantidad\": 5 }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Verificar stock disminuido",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenVendedor}}" }],
+            "url": "{{baseUrl}}/api/medicamentos/1"
+          }
+        },
+        {
+          "name": "Venta sin stock suficiente (debe fallar 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenVendedor}}" }
+            ],
+            "url": "{{baseUrl}}/api/ventas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente\": \"Cliente Demo\",\n  \"detalles\": [\n    { \"medicamentoId\": 1, \"cantidad\": 99999 }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Venta como ALMACEN (debe fallar 403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenAlmacen}}" }
+            ],
+            "url": "{{baseUrl}}/api/ventas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"detalles\": [{ \"medicamentoId\": 1, \"cantidad\": 1 }]\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Farmacia API · Panel de Pruebas</title>
+<style>
+  :root{
+    --bg:#0d1117;--panel:#161b22;--panel2:#1c232c;--border:#2d333b;--text:#e6edf3;
+    --muted:#8b949e;--accent:#2dd4bf;--accent2:#38bdf8;--danger:#f87171;--ok:#4ade80;
+    --warn:#fbbf24;--admin:#f472b6;--vendedor:#38bdf8;--almacen:#fbbf24;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:ui-monospace,"Cascadia Code","Source Code Pro",Menlo,monospace;
+    background:radial-gradient(1200px 600px at 70% -10%,#15363a 0%,transparent 60%),var(--bg);
+    color:var(--text);line-height:1.5;min-height:100vh;padding:24px}
+  .wrap{max-width:1180px;margin:0 auto}
+  header{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--border);
+    padding-bottom:16px;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+  h1{font-size:22px;letter-spacing:-.5px}
+  h1 .pill{color:var(--accent)}
+  .sub{color:var(--muted);font-size:13px}
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:18px}
+  .card h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--accent2);margin-bottom:14px}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+  input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    padding:9px 11px;border-radius:8px;font-family:inherit;font-size:13px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  button{background:var(--accent);color:#06201d;border:none;padding:9px 14px;border-radius:8px;
+    font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;margin-top:12px;
+    transition:transform .06s ease,filter .15s ease}
+  button:hover{filter:brightness(1.1)}
+  button:active{transform:translateY(1px)}
+  button.ghost{background:transparent;color:var(--accent2);border:1px solid var(--border)}
+  button.danger{background:var(--danger);color:#2a0a0a}
+  button.mini{padding:4px 9px;font-size:11px;margin:0}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row>*{flex:1;min-width:0}
+  .session{background:var(--panel2);border:1px dashed var(--border);border-radius:8px;padding:12px;font-size:12px;word-break:break-all}
+  .session .who{font-size:14px;font-weight:700}
+  .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;margin-right:4px}
+  .badge.admin{background:rgba(244,114,182,.15);color:var(--admin);border:1px solid var(--admin)}
+  .badge.vendedor{background:rgba(56,189,248,.15);color:var(--vendedor);border:1px solid var(--vendedor)}
+  .badge.almacen{background:rgba(251,191,36,.15);color:var(--almacen);border:1px solid var(--almacen)}
+  .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+  .tab{padding:7px 13px;border-radius:8px;background:var(--panel2);border:1px solid var(--border);
+    color:var(--muted);cursor:pointer;font-size:12px;font-weight:700}
+  .tab.active{color:var(--accent);border-color:var(--accent)}
+  .view{display:none}
+  .view.active{display:block}
+  table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)}
+  th{color:var(--muted);text-transform:uppercase;font-size:10px;letter-spacing:.5px}
+  .console{background:#07090d;border:1px solid var(--border);border-radius:12px;padding:14px;font-size:12px;
+    max-height:360px;overflow-y:auto;margin-top:4px}
+  .log{padding:6px 8px;border-radius:6px;margin-bottom:6px;border-left:3px solid var(--border)}
+  .log.req{border-color:var(--accent2);color:#b6e3ff}
+  .log.ok{border-color:var(--ok);color:#c2f5cf}
+  .log.err{border-color:var(--danger);color:#ffc9c9}
+  .log .meta{color:var(--muted);font-size:10px}
+  .log pre{white-space:pre-wrap;word-break:break-word;margin-top:4px;font-size:11px}
+  .hint{font-size:11px;color:var(--muted);margin-top:8px}
+  .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--danger);margin-right:6px}
+  .status-dot.on{background:var(--ok)}
+  .quickfill{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .empty{color:var(--muted);font-style:italic;padding:14px 0}
+  code.k{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Farmacia <span class="pill">API</span> · Panel de Pruebas</h1>
+      <div class="sub">Prueba visual de autenticacion, roles y CRUD. Conecta con la API REST en localhost.</div>
+    </div>
+    <div class="sub"><span id="apiDot" class="status-dot"></span><span id="apiStatus">Verificando API...</span></div>
+  </header>
+
+  <div class="grid">
+    <!-- COLUMNA IZQUIERDA: AUTH -->
+    <div>
+      <div class="card">
+        <h2>Configuracion</h2>
+        <label>URL de la API</label>
+        <input id="apiUrl" value="http://localhost:3000" />
+        <button class="ghost" onclick="checkApi()">Probar conexion</button>
+      </div>
+
+      <div class="card">
+        <h2>1 · Registrar usuario</h2>
+        <label>Usuario</label>
+        <input id="rUser" placeholder="vendedor1" />
+        <label>Email</label>
+        <input id="rEmail" placeholder="vendedor@farmacia.com" />
+        <label>Password (min 6)</label>
+        <input id="rPass" type="text" placeholder="vend123" />
+        <label>Rol</label>
+        <select id="rRole">
+          <option value="admin">admin</option>
+          <option value="vendedor" selected>vendedor</option>
+          <option value="almacen">almacen</option>
+        </select>
+        <button onclick="register()">Registrar</button>
+        <div class="hint">Crea uno de cada rol para probar las restricciones.</div>
+      </div>
+
+      <div class="card">
+        <h2>2 · Iniciar sesion</h2>
+        <label>Email</label>
+        <input id="lEmail" placeholder="vendedor@farmacia.com" />
+        <label>Password</label>
+        <input id="lPass" type="text" placeholder="vend123" />
+        <button onclick="login()">Login</button>
+        <div class="quickfill">
+          <button class="ghost mini" onclick="qf('admin')">admin demo</button>
+          <button class="ghost mini" onclick="qf('vendedor')">vendedor demo</button>
+          <button class="ghost mini" onclick="qf('almacen')">almacen demo</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Sesion actual</h2>
+        <div id="sessionBox" class="session"><span class="empty">Sin sesion. Inicia sesion arriba.</span></div>
+        <button class="danger" onclick="logout()" id="logoutBtn" style="display:none">Cerrar sesion</button>
+      </div>
+    </div>
+
+    <!-- COLUMNA DERECHA: OPERACIONES -->
+    <div>
+      <div class="card">
+        <div class="tabs">
+          <div class="tab active" data-v="medicamentos" onclick="tab('medicamentos')">Medicamentos</div>
+          <div class="tab" data-v="laboratorios" onclick="tab('laboratorios')">Laboratorios</div>
+          <div class="tab" data-v="compras" onclick="tab('compras')">Compras (+stock)</div>
+          <div class="tab" data-v="ventas" onclick="tab('ventas')">Ventas (-stock)</div>
+        </div>
+
+        <!-- MEDICAMENTOS -->
+        <div class="view active" id="v-medicamentos">
+          <h2>Medicamentos</h2>
+          <div class="row">
+            <div><label>Nombre</label><input id="mNombre" placeholder="Paracetamol 500mg" /></div>
+            <div><label>Precio</label><input id="mPrecio" type="number" value="2.5" /></div>
+            <div><label>Stock inicial</label><input id="mStock" type="number" value="0" /></div>
+          </div>
+          <div class="row">
+            <button onclick="crearMedicamento()">Crear (almacen/admin)</button>
+            <button class="ghost" onclick="listar('medicamentos')">Listar</button>
+          </div>
+          <div class="hint">Crear/editar: <code class="k">ALMACEN</code> o <code class="k">ADMIN</code>. Eliminar: solo <code class="k">ADMIN</code>.</div>
+          <div id="tblMedicamentos"></div>
+        </div>
+
+        <!-- LABORATORIOS -->
+        <div class="view" id="v-laboratorios">
+          <h2>Laboratorios</h2>
+          <div class="row">
+            <div><label>Nombre</label><input id="lNombre" placeholder="Laboratorio Genfar" /></div>
+            <div><label>RUC</label><input id="lRuc" placeholder="20123456789" /></div>
+          </div>
+          <div class="row">
+            <button onclick="crearLaboratorio()">Crear (almacen/admin)</button>
+            <button class="ghost" onclick="listar('laboratorios')">Listar</button>
+          </div>
+          <div id="tblLaboratorios"></div>
+        </div>
+
+        <!-- COMPRAS -->
+        <div class="view" id="v-compras">
+          <h2>Registrar compra (aumenta stock)</h2>
+          <div class="row">
+            <div><label>Laboratorio ID</label><input id="cLab" type="number" placeholder="1" /></div>
+            <div><label>Medicamento ID</label><input id="cMed" type="number" placeholder="1" /></div>
+          </div>
+          <div class="row">
+            <div><label>Cantidad</label><input id="cCant" type="number" value="50" /></div>
+            <div><label>Precio unitario</label><input id="cPrecio" type="number" value="2.0" /></div>
+          </div>
+          <div class="row">
+            <button onclick="crearCompra()">Registrar compra (almacen/admin)</button>
+            <button class="ghost" onclick="listar('compras')">Listar compras</button>
+          </div>
+          <div class="hint">Solo <code class="k">ALMACEN</code> o <code class="k">ADMIN</code>. El stock del medicamento sube automaticamente.</div>
+          <div id="tblCompras"></div>
+        </div>
+
+        <!-- VENTAS -->
+        <div class="view" id="v-ventas">
+          <h2>Registrar venta (descuenta stock)</h2>
+          <div class="row">
+            <div><label>Cliente</label><input id="vCliente" placeholder="Juan Perez" /></div>
+            <div><label>Medicamento ID</label><input id="vMed" type="number" placeholder="1" /></div>
+            <div><label>Cantidad</label><input id="vCant" type="number" value="5" /></div>
+          </div>
+          <div class="row">
+            <button onclick="crearVenta()">Registrar venta (vendedor/admin)</button>
+            <button class="ghost" onclick="listar('ventas')">Listar ventas</button>
+          </div>
+          <div class="hint">Solo <code class="k">VENDEDOR</code> o <code class="k">ADMIN</code>. Si no hay stock, la API rechaza con 400.</div>
+          <div id="tblVentas"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Consola de respuestas</h2>
+        <div id="console" class="console"><div class="empty">Aqui se muestran las peticiones y respuestas de la API.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let TOKEN = null, USER = null;
+  const api = () => document.getElementById('apiUrl').value.replace(/\/$/, '');
+  const $ = (id) => document.getElementById(id);
+
+  const demoCreds = {
+    admin:    { email:'admin@farmacia.com',    pass:'admin123' },
+    vendedor: { email:'vendedor@farmacia.com', pass:'vend123' },
+    almacen:  { email:'almacen@farmacia.com',  pass:'alma123' }
+  };
+  function qf(role){ $('lEmail').value = demoCreds[role].email; $('lPass').value = demoCreds[role].pass; }
+
+  function logLine(type, title, meta, body){
+    const c = $('console');
+    if(c.querySelector('.empty')) c.innerHTML = '';
+    const div = document.createElement('div');
+    div.className = 'log ' + type;
+    div.innerHTML = `<div><strong>${title}</strong> <span class="meta">${meta||''}</span></div>` +
+                    (body ? `<pre>${body}</pre>` : '');
+    c.prepend(div);
+  }
+
+  async function request(method, path, body, useAuth=true){
+    const headers = { 'Content-Type':'application/json' };
+    if(useAuth && TOKEN) headers['Authorization'] = 'Bearer ' + TOKEN;
+    logLine('req', `${method} ${path}`, useAuth && TOKEN ? '(con token)' : '(sin token)', body ? JSON.stringify(body,null,2) : '');
+    try{
+      const res = await fetch(api()+path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+      let data; const txt = await res.text();
+      try{ data = JSON.parse(txt); }catch{ data = txt; }
+      const type = res.ok ? 'ok' : 'err';
+      logLine(type, `${res.status} ${res.statusText}`, path, JSON.stringify(data,null,2));
+      return { ok:res.ok, status:res.status, data };
+    }catch(e){
+      logLine('err','ERROR DE RED', path, e.message + '\n(Revisa que el servidor este corriendo y la URL sea correcta)');
+      return { ok:false, status:0, data:null };
+    }
+  }
+
+  async function checkApi(){
+    const dot = $('apiDot'), st = $('apiStatus');
+    try{
+      const res = await fetch(api()+'/');
+      if(res.ok){ dot.classList.add('on'); st.textContent='API conectada'; }
+      else { dot.classList.remove('on'); st.textContent='API responde con error'; }
+    }catch{ dot.classList.remove('on'); st.textContent='API no disponible'; }
+  }
+
+  async function register(){
+    const body = {
+      username: $('rUser').value.trim(),
+      email: $('rEmail').value.trim(),
+      password: $('rPass').value,
+      roles: [ $('rRole').value ]
+    };
+    await request('POST','/api/auth/signup', body, false);
+  }
+
+  async function login(){
+    const body = { email: $('lEmail').value.trim(), password: $('lPass').value };
+    const r = await request('POST','/api/auth/signin', body, false);
+    if(r.ok && r.data?.data?.accessToken){
+      TOKEN = r.data.data.accessToken;
+      USER = r.data.data;
+      renderSession();
+    }
+  }
+
+  function logout(){ TOKEN=null; USER=null; renderSession(); logLine('req','LOGOUT','Sesion cerrada en el cliente',''); }
+
+  function renderSession(){
+    const box = $('sessionBox'), btn = $('logoutBtn');
+    if(!USER){ box.innerHTML='<span class="empty">Sin sesion. Inicia sesion arriba.</span>'; btn.style.display='none'; return; }
+    const roles = (USER.roles||[]).map(r=>`<span class="badge ${r}">${r}</span>`).join('');
+    box.innerHTML = `<div class="who">${USER.username}</div>
+      <div>${roles}</div>
+      <div style="margin-top:8px;color:var(--muted)">token: ${TOKEN.slice(0,28)}...</div>`;
+    btn.style.display='inline-block';
+  }
+
+  function tab(name){
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.v===name));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    $('v-'+name).classList.add('active');
+  }
+
+  // ---- Medicamentos ----
+  async function crearMedicamento(){
+    const body = { nombre:$('mNombre').value.trim(), precio:Number($('mPrecio').value), stock:Number($('mStock').value) };
+    const r = await request('POST','/api/medicamentos', body);
+    if(r.ok) listar('medicamentos');
+  }
+  async function crearLaboratorio(){
+    const body = { nombre:$('lNombre').value.trim(), ruc:$('lRuc').value.trim() };
+    const r = await request('POST','/api/laboratorios', body);
+    if(r.ok) listar('laboratorios');
+  }
+  async function crearCompra(){
+    const body = { laboratorioId:Number($('cLab').value),
+      detalles:[{ medicamentoId:Number($('cMed').value), cantidad:Number($('cCant').value), precio_unitario:Number($('cPrecio').value) }] };
+    const r = await request('POST','/api/compras', body);
+    if(r.ok){ listar('compras'); }
+  }
+  async function crearVenta(){
+    const body = { cliente:$('vCliente').value.trim(),
+      detalles:[{ medicamentoId:Number($('vMed').value), cantidad:Number($('vCant').value) }] };
+    const r = await request('POST','/api/ventas', body);
+    if(r.ok){ listar('ventas'); }
+  }
+
+  async function listar(tipo){
+    const r = await request('GET','/api/'+tipo, null);
+    const rows = Array.isArray(r.data?.data) ? r.data.data : [];
+    const cont = $('tbl'+cap(tipo));
+    if(!cont) return;
+    if(!r.ok){ cont.innerHTML = `<div class="empty">No autorizado o sin datos (status ${r.status}).</div>`; return; }
+    if(rows.length===0){ cont.innerHTML='<div class="empty">Sin registros.</div>'; return; }
+    cont.innerHTML = buildTable(tipo, rows);
+  }
+
+  function buildTable(tipo, rows){
+    let head='', bodyRows='';
+    if(tipo==='medicamentos'){
+      head='<tr><th>ID</th><th>Nombre</th><th>Precio</th><th>Stock</th><th></th></tr>';
+      bodyRows = rows.map(m=>`<tr><td>${m.id}</td><td>${m.nombre}</td><td>${m.precio}</td><td>${m.stock}</td>
+        <td><button class="danger mini" onclick="eliminar('medicamentos',${m.id})">Del (admin)</button></td></tr>`).join('');
+    } else if(tipo==='laboratorios'){
+      head='<tr><th>ID</th><th>Nombre</th><th>RUC</th><th></th></tr>';
+      bodyRows = rows.map(l=>`<tr><td>${l.id}</td><td>${l.nombre}</td><td>${l.ruc||'-'}</td>
+        <td><button class="danger mini" onclick="eliminar('laboratorios',${l.id})">Del (admin)</button></td></tr>`).join('');
+    } else if(tipo==='compras'){
+      head='<tr><th>ID</th><th>Lab</th><th>Total</th><th>Items</th></tr>';
+      bodyRows = rows.map(c=>`<tr><td>${c.id}</td><td>${c.laboratorioId??'-'}</td><td>${c.total}</td><td>${(c.detalles||[]).length}</td></tr>`).join('');
+    } else {
+      head='<tr><th>ID</th><th>Cliente</th><th>Total</th><th>Items</th></tr>';
+      bodyRows = rows.map(v=>`<tr><td>${v.id}</td><td>${v.cliente||'-'}</td><td>${v.total}</td><td>${(v.detalles||[]).length}</td></tr>`).join('');
+    }
+    return `<table><thead>${head}</thead><tbody>${bodyRows}</tbody></table>`;
+  }
+
+  async function eliminar(tipo, id){
+    const r = await request('DELETE', `/api/${tipo}/${id}`, null);
+    if(r.ok) listar(tipo);
+  }
+
+  const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+
+  // init
+  checkApi();
+</script>
+</body>
+</html>
